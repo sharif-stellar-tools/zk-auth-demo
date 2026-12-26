@@ -27,9 +27,12 @@ template MerkleVerifier(depth) {
     for (var i = 0; i < depth; i++) {
         hashers[i] = Poseidon(2);
         
-        // Multiplex path indices to compute left/right node hashing
-        hashers[i].inputs[0] <== (1 - pathIndices[i]) * currentHash[i] + pathIndices[i] * pathElements[i];
-        hashers[i].inputs[1] <== pathIndices[i] * currentHash[i] + (1 - pathIndices[i]) * pathElements[i];
+        // Constrain pathIndices[i] to binary (0 or 1)
+        pathIndices[i] * (1 - pathIndices[i]) === 0;
+
+        // Multiplex path indices to compute left/right node hashing (quadratic form)
+        hashers[i].inputs[0] <== currentHash[i] + pathIndices[i] * (pathElements[i] - currentHash[i]);
+        hashers[i].inputs[1] <== pathElements[i] + pathIndices[i] * (currentHash[i] - pathElements[i]);
 
         currentHash[i + 1] <== hashers[i].out;
     }
